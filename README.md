@@ -1,7 +1,9 @@
+[简体中文](README.md) | [English](README.en.md)
+
 # Icon Packager
 
 用于浏览、收藏并打包 Phosphor / Lucide / Iconoir SVG 的独立静态站点，输出可直接供
-`gpui-el` 的 `register_icon_pack` 使用。
+[gpui-el](https://github.com/aidyou/gpui-el) 的 `register_icon_pack` 使用。
 
 **Phosphor 是主集合，并且只包含标准版 `Regular`**；Phosphor 的其他字重
 （Thin/Light/Bold/Fill/Duotone 等）不会进入数据或导出包。Lucide 与 Iconoir
