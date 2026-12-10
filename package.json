@@ -1,0 +1,12 @@
+{
+  "name": "gpui-el-icon-packager",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Static icon browser and bundle exporter for gpui-el",
+  "scripts": {
+    "build:data": "node scripts/build-data.mjs",
+    "check": "node scripts/check.mjs",
+    "serve": "python3 -m http.server 4173 --bind 127.0.0.1"
+  }
+}

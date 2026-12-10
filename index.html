@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="Browse, favorite, and package Phosphor Regular, Lucide, and Iconoir SVGs for gpui-el."
+    />
+    <title>Icon Packager · gpui-el</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">
+        <h1 id="app-title">Icon Packager</h1>
+        <p class="meta">
+          <span id="set-meta">Loading icon catalogs…</span>
+          <a
+            id="set-link"
+            class="meta-link"
+            href="#"
+            target="_blank"
+            rel="noreferrer noopener"
+            hidden
+          ></a>
+        </p>
+      </div>
+      <div class="topbar-tools">
+        <select id="language" class="language-select" aria-label="Language">
+          <option value="en">English</option>
+          <option value="zh-Hans">简体中文</option>
+        </select>
+        <div id="selection-actions" class="actions" role="group" aria-label="Selection actions">
+          <button
+            id="favorites-only"
+            class="button secondary"
+            type="button"
+            aria-pressed="false"
+            title="Only show favorites for this set"
+          >
+            <span aria-hidden="true">★</span>
+            <span id="favorites-label">Only favorites</span>
+            <span id="favorite-count" class="pill">0</span>
+          </button>
+          <button
+            id="batch-toggle"
+            class="button secondary"
+            type="button"
+            aria-expanded="false"
+            aria-controls="batch-panel"
+          >
+            Batch add
+          </button>
+          <button
+            id="select-results"
+            class="button secondary"
+            type="button"
+            title="Add every icon in the current filtered results to favorites"
+          >
+            Select all
+          </button>
+          <button
+            id="clear-favorites"
+            class="button secondary"
+            type="button"
+            title="Deselect all favorites for this set"
+          >
+            Deselect all
+          </button>
+          <button
+            id="export-tsv"
+            class="button secondary"
+            type="button"
+            title="Export every icon in the current set as a TSV list"
+            disabled
+          >
+            Export TSV
+          </button>
+          <button id="export" class="button primary" type="button" disabled>Export ZIP</button>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <section id="controls" class="controls" aria-label="Filters">
+        <label class="field search">
+          <span id="search-label">Search</span>
+          <input
+            id="search"
+            type="search"
+            placeholder="Name, category, or tag"
+            autocomplete="off"
+            spellcheck="false"
+          />
+        </label>
+        <label class="field">
+          <span id="set-label">Set</span>
+          <select id="set"></select>
+        </label>
+        <label class="field">
+          <span id="category-label">Category</span>
+          <select id="category"></select>
+        </label>
+        <p id="result-count" class="count" aria-live="polite"></p>
+      </section>
+
+      <section id="batch-panel" class="batch-panel" aria-label="Batch add favorites" hidden>
+        <label class="field batch-field">
+          <span id="batch-title">Batch add favorites</span>
+          <textarea
+            id="batch-names"
+            rows="4"
+            placeholder="acorn, address-book, airplane-in-flight&#10;or one name per line"
+            spellcheck="false"
+          ></textarea>
+        </label>
+        <div class="batch-actions">
+          <p id="batch-hint" class="batch-hint" aria-live="polite">
+            Separate names with commas, semicolons, or newlines. Names are normalized
+            (ArrowDown → arrow-down).
+          </p>
+          <div class="batch-buttons">
+            <button id="batch-add" class="button primary" type="button">Add to favorites</button>
+            <button id="batch-close" class="button secondary" type="button">Close</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="grid" class="grid" aria-label="Icons"></section>
+      <p id="empty" class="empty" hidden>No icons match these filters.</p>
+    </main>
+
+    <section class="usage" aria-labelledby="usage-title">
+      <h2 id="usage-title">Using the exported bundle</h2>
+      <p id="usage-intro">Unzip the bundle, keep icons/ next to icons.rs, then:</p>
+      <pre><code>mod icons;
+use icons::ICONS;
+use gpui_el::{IconPack, register_icon_pack};
+
+register_icon_pack(ICONS)?;
+IconPack::Custom.set(cx);
+let icon = gpui_el::el_icon("acorn");</code></pre>
+      <p id="usage-note">icons.tsv contains name/category/svg rows; LICENSE carries upstream attribution.</p>
+    </section>
+
+    <footer class="footer">
+      <p id="versions"></p>
+      <p id="footer-primary">Phosphor Regular is the primary set. Other Phosphor weights are not bundled.</p>
+    </footer>
+
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+    <script type="module" src="app.js"></script>
+  </body>
+</html>
