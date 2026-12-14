@@ -7,9 +7,10 @@
 
 在线使用：<https://aidyou.github.io/el-icon-packager/>
 
-**Phosphor 是主集合，并且只包含标准版 `Regular`**；Phosphor 的其他字重
-（Thin/Light/Bold/Fill/Duotone 等）不会进入数据或导出包。Lucide 与 Iconoir
-作为附加集合提供。
+**在线站点使用固定的数据快照。** Phosphor 目前只包含标准版 `Regular`；其他字重
+（Thin/Light/Bold/Fill/Duotone 等）和更新版本不会在运行时自动获取。需要使用它们时，
+请在本地重新生成数据，或直接从自己的 SVG 生成 `icons.rs`；见
+[更换字重、版本或图标库](#更换字重版本或图标库)。Lucide 与 Iconoir 作为附加集合提供。
 
 ## 当前数据版本
 
@@ -24,20 +25,26 @@
 （`register_icon_font_pack`），也建议在宿主文档中标注字体文件版本；本打包站
 只处理上述上游 SVG 集合。
 
-## 本地运行
+## 在线使用或本地运行
 
-静态站点通过 `fetch` 读取 `data/icons.json`，需要用 HTTP 打开。绑定
-`127.0.0.1` 后 Python 输出的就是可直接点击的地址：
+直接打开 <https://aidyou.github.io/el-icon-packager/> 即可在线使用，无需安装；
+收藏和语言选择保存在浏览器的 `localStorage`。
+
+如果想使用自己的副本或离线运行，可以下载或克隆仓库，并通过 HTTP 启动这个目录：
 
 ```sh
-cd icon-packager
+git clone https://github.com/aidyou/el-icon-packager.git
+cd el-icon-packager
 python3 -m http.server 4173 --bind 127.0.0.1
 # Serving HTTP on 127.0.0.1 port 4173 (http://127.0.0.1:4173/)
 # 浏览器打开 http://127.0.0.1:4173/
 ```
 
-也可以用 `npm run serve`（已带上 `--bind 127.0.0.1`）或 `npx serve .`。
-不要使用 `0.0.0.0` 形式的地址，它不是浏览器可访问的本机地址。
+静态站点通过 `fetch` 读取 `data/icons.json`，必须通过 HTTP 打开；直接双击
+`index.html` 不会工作。也可以用 `npm run serve`（已带上 `--bind 127.0.0.1`）或
+`npx serve .`。不要使用 `0.0.0.0` 形式的地址，它不是浏览器可访问的本机地址。
+
+无论使用在线站点还是本地副本，导出的 ZIP 内容一致。
 
 ## 功能
 
@@ -101,6 +108,82 @@ node scripts/build-data.mjs \
 
 脚本只读取 `phosphor/assets/regular`，并断言每个 SVG 完整、集合内名称唯一。
 许可证会复制到 `data/licenses/`。
+
+## 更换字重、版本或图标库
+
+在线站点直接提供生成好的 `data/icons.json`，不会在运行时查询 npm 或图标项目。
+要修改数据，需要运行自己的副本。
+
+### 使用不同的 Phosphor 字重
+
+`scripts/build-data.mjs` 目前读取 `phosphor/assets/regular`，并把集合标为
+`Regular`。例如改用 Bold：
+
+1. 按上面的步骤下载并解包 `@phosphor-icons/core`。
+2. 在 `scripts/build-data.mjs` 中把
+   `join(phosphorDir, "assets", "regular")` 改成
+   `join(phosphorDir, "assets", "bold")`，并把 Phosphor 集合的
+   `style: "Regular"` 改成 `style: "Bold"`。
+3. 用三个解包目录重新运行 `node scripts/build-data.mjs ...`。
+4. 更新 `scripts/check.mjs` 中的严格断言（它期望内置 Phosphor 为
+   `Regular`、版本 `2.1.1`、1512 个图标）；如果是私有分支，也可以移除这些
+   断言。然后运行 `node scripts/check.mjs` 并启动站点。
+
+如果要在同一个站点保留多个字重，可以复制 Phosphor 集合配置，使用唯一的 `id`
+（例如 `phosphor-bold`）、不同的 label，并指向对应的 `assets/<weight>` 目录。
+前端会渲染 `data.sets` 中的所有集合。
+
+### 使用更新的上游版本
+
+打包时指定需要的版本，例如：
+
+```sh
+npm pack @phosphor-icons/core@latest lucide-static@latest iconoir@latest
+```
+
+按实际下载的文件名调整 `tar xzf` 命令，然后重新运行
+`node scripts/build-data.mjs ...`。页面和导出文件中的版本来自各包的
+`package.json`。如果上游改了内部目录结构，需要同步修改
+`scripts/build-data.mjs` 中对应的路径；脚本会拒绝不完整或包含活动内容的 SVG。
+
+### 使用其他图标库
+
+使用 gpui-el 时不必修改本网站。任何包含完整 SVG 的目录都可以作为自定义图标包。
+把 SVG 放到 `icons/`，然后在例如 `src/` 目录中生成 `icons.rs`：
+
+```sh
+cd src
+{
+  printf 'pub static ICONS: &[(&str, &[u8])] = &[\n'
+  for svg in icons/*.svg; do
+    name="${svg##*/}"
+    name="${name%.svg}"
+    printf '    ("%s", include_bytes!("icons/%s.svg")),\n' "$name" "$name"
+  done
+  printf '];\n'
+} > icons.rs
+```
+
+注册生成的表：
+
+```rust
+mod icons;
+use gpui_el::{IconPack, register_icon_pack};
+
+register_icon_pack(icons::ICONS)?;
+IconPack::Custom.set(cx);
+let icon = gpui_el::el_icon("my-icon");
+```
+
+这条路径适用于其他 Phosphor 字重、更新版本或任何其他 SVG 图标库。请核对上游许可证，
+并保留其许可声明。
+
+如果希望在本站点中浏览新的图标库，可以往 `data/icons.json` 添加一个集合，或扩展
+`scripts/build-data.mjs`。每个集合需要 `id`、`label`、`style`、`version`、
+`packageName`、`license`、`homepage`、`licenseText` 和 `icons`；每个图标需要
+`name`、`category`、`tags` 和 `svg`。前端会动态渲染 `data.sets`，因此新增集合
+不需要改 UI。集合内名称必须唯一，并避免活动 SVG 内容（`<script>`、
+`<foreignObject>`、`<style>`、`@import` 和 `on*=` 处理器），与构建脚本的校验保持一致。
 
 ## 检查
 

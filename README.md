@@ -8,10 +8,12 @@ Lucide / Iconoir SVGs, producing output that [gpui-el](https://github.com/aidyou
 
 Live site: <https://aidyou.github.io/el-icon-packager/>
 
-**Phosphor is the primary collection and only includes the standard `Regular`
-weight**; other Phosphor weights (Thin/Light/Bold/Fill/Duotone, and so on) never
-enter the data or the exported packs. Lucide and Iconoir are provided as
-additional collections.
+**The hosted catalog is a pinned snapshot.** Phosphor currently uses only the
+standard `Regular` weight; other Phosphor weights (Thin/Light/Bold/Fill/Duotone,
+and so on) and newer upstream versions are not fetched automatically. To use
+them, rebuild the data locally or generate an `icons.rs` from your own SVGs; see
+[Changing weights, versions, or icon sets](#changing-weights-versions-or-icon-sets).
+Lucide and Iconoir are additional collections.
 
 ## Current data versions
 
@@ -28,21 +30,29 @@ own icon font (`register_icon_font_pack`), it should document the font file
 version in its own docs; this packager only handles the upstream SVG collections
 listed above.
 
-## Running locally
+## Use online or run locally
 
-The static site reads `data/icons.json` via `fetch`, so it must be opened over
-HTTP. Binding to `127.0.0.1` makes Python print a directly clickable address:
+Open <https://aidyou.github.io/el-icon-packager/> for the hosted site; no
+installation is required. Favorites and the language choice stay in the
+browser's `localStorage`.
+
+To use your own copy or work offline, download or clone the repository and
+serve this directory over HTTP:
 
 ```sh
-cd icon-packager
+git clone https://github.com/aidyou/el-icon-packager.git
+cd el-icon-packager
 python3 -m http.server 4173 --bind 127.0.0.1
 # Serving HTTP on 127.0.0.1 port 4173 (http://127.0.0.1:4173/)
 # Open http://127.0.0.1:4173/ in the browser
 ```
 
-You can also use `npm run serve` (already passes `--bind 127.0.0.1`) or
-`npx serve .`. Do not use a `0.0.0.0` address; it is not a browser-accessible
-local address.
+The static site reads `data/icons.json` via `fetch`, so it must be opened over
+HTTP; opening `index.html` directly will not work. You can also use
+`npm run serve` (already passes `--bind 127.0.0.1`) or `npx serve .`. Do not use
+a `0.0.0.0` address; it is not a browser-accessible local address.
+
+The exported ZIP is the same whether you use the hosted site or a local copy.
 
 ## Features
 
@@ -115,6 +125,87 @@ node scripts/build-data.mjs \
 The script only reads `phosphor/assets/regular` and asserts that every SVG is
 complete and that names are unique within a collection. Licenses are copied to
 `data/licenses/`.
+
+## Changing weights, versions, or icon sets
+
+The hosted site serves the generated `data/icons.json`; it does not query npm or
+the icon projects at runtime. Changing the data means running your own copy.
+
+### A different Phosphor weight
+
+`scripts/build-data.mjs` currently reads `phosphor/assets/regular` and labels
+the set `Regular`. To use Bold, for example:
+
+1. Download and extract `@phosphor-icons/core` as described above.
+2. In `scripts/build-data.mjs`, change `join(phosphorDir, "assets", "regular")`
+   to `join(phosphorDir, "assets", "bold")`, and change the Phosphor set's
+   `style: "Regular"` to `style: "Bold"`.
+3. Run `node scripts/build-data.mjs ...` with the three extracted package
+   directories.
+4. Update the strict assertions in `scripts/check.mjs` (it expects the bundled
+   Phosphor set to be `Regular`, version `2.1.1`, with 1512 icons), or remove
+   those assertions in a private fork. Then run `node scripts/check.mjs` and
+   serve the site.
+
+To keep multiple weights in one catalog, duplicate the Phosphor set block with
+a unique `id` (for example `phosphor-bold`), a distinct label and the matching
+`assets/<weight>` directory. The UI renders every entry in `data.sets`.
+
+### Newer upstream versions
+
+Use the version you want when packing the npm package, for example:
+
+```sh
+npm pack @phosphor-icons/core@latest lucide-static@latest iconoir@latest
+```
+
+Adjust the `tar xzf` file names to the downloaded versions, then rerun
+`node scripts/build-data.mjs ...`. The version shown in the page and written to
+the export comes from each package's `package.json`. If an upstream package
+changes its internal directory layout, update the corresponding path in
+`scripts/build-data.mjs`; the script rejects incomplete or active SVG content.
+
+### Another icon library
+
+For gpui-el, you do not need to modify this site. Any directory of complete SVGs
+can become a custom pack. Put the SVGs in `icons/`, then generate `icons.rs`
+from (for example) `src/`:
+
+```sh
+cd src
+{
+  printf 'pub static ICONS: &[(&str, &[u8])] = &[\n'
+  for svg in icons/*.svg; do
+    name="${svg##*/}"
+    name="${name%.svg}"
+    printf '    ("%s", include_bytes!("icons/%s.svg")),\n' "$name" "$name"
+  done
+  printf '];\n'
+} > icons.rs
+```
+
+Register the generated table with gpui-el:
+
+```rust
+mod icons;
+use gpui_el::{IconPack, register_icon_pack};
+
+register_icon_pack(icons::ICONS)?;
+IconPack::Custom.set(cx);
+let icon = gpui_el::el_icon("my-icon");
+```
+
+This path works for other Phosphor weights, newer versions, or any other SVG
+library. Check the upstream license and keep its notice with the SVGs.
+
+To browse the new library in this site, add another entry to `data/icons.json`
+or extend `scripts/build-data.mjs`. Every set needs `id`, `label`, `style`,
+`version`, `packageName`, `license`, `homepage`, `licenseText`, and `icons`;
+each icon needs `name`, `category`, `tags` and `svg`. The front end renders
+`data.sets` dynamically, so no UI change is required for another set. Keep names
+unique within a set and avoid active SVG content (`<script>`, `<foreignObject>`,
+`<style>`, `@import`, and `on*=` handlers), matching the validation in the build
+script.
 
 ## Checks
 
