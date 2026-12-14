@@ -1,0 +1,134 @@
+[简体中文](README.zh.md) | [English](README.md)
+
+# Icon Packager
+
+用于浏览、收藏并打包 Phosphor / Lucide / Iconoir SVG 的独立静态站点，输出可直接供
+[gpui-el](https://github.com/aidyou/gpui-el) 的 `register_icon_pack` 使用。
+
+在线使用：<https://aidyou.github.io/el-icon-packager/>
+
+**Phosphor 是主集合，并且只包含标准版 `Regular`**；Phosphor 的其他字重
+（Thin/Light/Bold/Fill/Duotone 等）不会进入数据或导出包。Lucide 与 Iconoir
+作为附加集合提供。
+
+## 当前数据版本
+
+| 集合 | 上游包 | 版本 | 许可 | 图标数 |
+| --- | --- | --- | --- | --- |
+| Phosphor Regular | `@phosphor-icons/core` | 2.1.1 | MIT | 1512 |
+| Lucide Outline | `lucide-static` | 1.89.0 | ISC | 2506 |
+| Iconoir Regular | `iconoir` | 7.12.2 | MIT | 1383 |
+
+版本会显示在页面顶部、集合选择器、页脚，并写入导出的 `README.md`、`icons.rs`
+和 ZIP 文件名。升级上游包后重新生成数据即可。如果宿主使用自研图标字体
+（`register_icon_font_pack`），也建议在宿主文档中标注字体文件版本；本打包站
+只处理上述上游 SVG 集合。
+
+## 本地运行
+
+静态站点通过 `fetch` 读取 `data/icons.json`，需要用 HTTP 打开。绑定
+`127.0.0.1` 后 Python 输出的就是可直接点击的地址：
+
+```sh
+cd icon-packager
+python3 -m http.server 4173 --bind 127.0.0.1
+# Serving HTTP on 127.0.0.1 port 4173 (http://127.0.0.1:4173/)
+# 浏览器打开 http://127.0.0.1:4173/
+```
+
+也可以用 `npm run serve`（已带上 `--bind 127.0.0.1`）或 `npx serve .`。
+不要使用 `0.0.0.0` 形式的地址，它不是浏览器可访问的本机地址。
+
+## 功能
+
+- 搜索名称、分类和标签；按集合/分类过滤。
+- 自动按浏览器语言选择简体中文或英文（英文回退）；右上角可手动切换，选择会保存到
+  `localStorage`。
+- 集合标题旁的 `Download the latest ...` 链接打开对应上游字体网站；页脚版本也可点击。
+- 星标收藏，收藏状态保存在 `localStorage`，按集合区分。
+- `Batch add` 粘贴逗号、分号、制表符或换行分隔的名称，自动收藏匹配图标；未匹配名称会列出。
+- `Only favorites` 只显示当前集合已收藏的图标。
+- `Select all` 批量选中当前过滤结果；`Deselect all` 清空当前集合收藏。
+- `Export TSV` 导出当前集合全部图标的列表：`name<TAB>category<TAB>tags`，带表头、
+  按名称排序；`tags` 用逗号分隔，列名保持英文以便脚本处理。它与 ZIP 内的
+  `icons.tsv`（`name<TAB>category<TAB>svg`，无表头）用途不同。
+- `Export ZIP` 导出当前集合的收藏（不同集合不合并，避免同名图标冲突），包含：
+  - `icons/<name>.svg`：逐个 SVG。
+  - `icons.tsv`：每行 `name<TAB>category<TAB>svg`（无表头）。
+  - `icons.rs`：可直接被 `register_icon_pack` 使用的静态表。
+  - `README.md`：集合版本、许可、用法。
+  - `LICENSE`：上游许可证全文。
+
+导出的 `icons.rs` 形如：
+
+```rust
+pub static ICONS: &[(&str, &[u8])] = &[
+    ("acorn", include_bytes!("icons/acorn.svg")),
+];
+```
+
+页面尾部也会显示同样的用法；保持 `icons/` 与 `icons.rs` 同级：
+
+```rust
+mod icons;
+use icons::ICONS;
+use gpui_el::{IconPack, register_icon_pack};
+
+register_icon_pack(ICONS)?;
+IconPack::Custom.set(cx);
+let icon = gpui_el::el_icon("acorn");
+```
+
+## 重新生成数据
+
+从 npm 包目录生成 `data/icons.json`（目录需先解包）：
+
+```sh
+npm pack @phosphor-icons/core lucide-static iconoir
+
+mkdir -p /tmp/gpui-el-icon-packages/phosphor \
+  /tmp/gpui-el-icon-packages/lucide \
+  /tmp/gpui-el-icon-packages/iconoir
+tar xzf phosphor-icons-core-2.1.1.tgz -C /tmp/gpui-el-icon-packages/phosphor
+tar xzf lucide-static-1.89.0.tgz -C /tmp/gpui-el-icon-packages/lucide
+tar xzf iconoir-7.12.2.tgz -C /tmp/gpui-el-icon-packages/iconoir
+
+node scripts/build-data.mjs \
+  /tmp/gpui-el-icon-packages/phosphor/package \
+  /tmp/gpui-el-icon-packages/lucide/package \
+  /tmp/gpui-el-icon-packages/iconoir/package
+```
+
+脚本只读取 `phosphor/assets/regular`，并断言每个 SVG 完整、集合内名称唯一。
+许可证会复制到 `data/licenses/`。
+
+## 检查
+
+```sh
+node scripts/check.mjs
+```
+
+检查项包括：Phosphor 集合存在且为 `Regular`、版本正确、每个 SVG 完整、搜索/收藏
+过滤、批量名称规范化与匹配、列表 TSV（`name/category/tags` 表头与行数）、中英文
+词条键一致、语言检测、TSV/Rust/README 生成，以及 ZIP 头、中央目录和每个条目的内容。
+
+## 部署
+
+站点没有构建步骤，`icon-packager/` 目录本身就是发布目录。
+
+- **Cloudflare Pages**：Build command 留空，Build output directory 填
+  `icon-packager`。
+- **GitHub Pages**：仓库已包含 `.github/workflows/pages.yml`。在 GitHub 打开
+  **Settings → Pages → Build and deployment**，把 **Source** 设为
+  **GitHub Actions**；推送到 `main` 或手动运行工作流后会部署到
+  <https://aidyou.github.io/el-icon-packager/>。工作流会先运行
+  `node scripts/check.mjs`，只暂存静态站点文件，再发布 Pages artifact。站点使用
+  相对路径，因此可以直接运行在 `/el-icon-packager/` 项目路径下。
+
+## 许可以及来源
+
+- Phosphor Icons — MIT — <https://phosphoricons.com>
+- Lucide — ISC — <https://lucide.dev>
+- Iconoir — MIT — <https://iconoir.com>
+
+许可证全文见 `data/licenses/`，导出的 ZIP 也会附带当前集合的 `LICENSE`。
