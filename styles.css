@@ -337,6 +337,7 @@ input::placeholder {
   border-radius: var(--radius);
   background: var(--surface);
   color: var(--text);
+  cursor: pointer;
   transition:
     background-color 120ms ease,
     border-color 120ms ease,
@@ -394,7 +395,7 @@ input::placeholder {
 .icon-card .star {
   position: absolute;
   top: 6px;
-  right: 8px;
+  left: 8px;
   color: var(--star);
   font-size: 13px;
   opacity: 0;
@@ -403,6 +404,58 @@ input::placeholder {
 
 .icon-card[aria-pressed="true"] .star {
   opacity: 1;
+}
+
+.icon-card .copy {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: grid;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  place-items: center;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--text-muted);
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    background-color 120ms ease,
+    border-color 120ms ease,
+    color 120ms ease,
+    opacity 120ms ease;
+}
+
+.icon-card:hover .copy,
+.icon-card:focus-within .copy,
+.icon-card .copy:focus-visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.icon-card .copy:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.icon-card .copy:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.icon-card .copy svg {
+  display: block;
+  width: 12px;
+  height: 12px;
+}
+
+@media (hover: none) {
+  .icon-card .copy {
+    opacity: 1;
+    pointer-events: auto;
+  }
 }
 
 .empty {

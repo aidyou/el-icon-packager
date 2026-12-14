@@ -63,6 +63,7 @@ The exported ZIP is the same whether you use the hosted site or a local copy.
 - A `Download the latest ...` link next to each collection title opens the
   matching upstream font site; the footer version is clickable too.
 - Star favorites, persisted in `localStorage` and kept per collection.
+- Hover an icon to reveal a copy button; clicking it copies the icon name.
 - `Batch add` accepts comma-, semicolon-, tab-, or newline-separated names and
   favorites every matching icon; unmatched names are listed.
 - `Only favorites` shows only the current collection's favorited icons.

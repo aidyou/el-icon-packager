@@ -137,6 +137,28 @@ function showBatchMessage(message, kind = "") {
   elements.batchHint.classList.toggle("error", kind === "error");
 }
 
+async function copyIconName(name) {
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(name);
+    } else {
+      const input = document.createElement("textarea");
+      input.value = name;
+      input.setAttribute("readonly", "");
+      input.style.position = "fixed";
+      input.style.opacity = "0";
+      document.body.append(input);
+      input.select();
+      const copied = document.execCommand("copy");
+      input.remove();
+      if (!copied) throw new Error("copy command failed");
+    }
+    showToast(t("copiedName", name));
+  } catch {
+    showToast(t("copyFailed"), true);
+  }
+}
+
 function setBatchOpen(open) {
   elements.batchPanel.hidden = !open;
   elements.batchToggle.setAttribute("aria-expanded", String(open));
@@ -201,10 +223,11 @@ function updateFavoriteUi() {
 
 function renderCard(icon) {
   const favorite = favoritesFor(currentSet.id).has(icon.name);
-  const card = document.createElement("button");
-  card.type = "button";
+  const card = document.createElement("div");
+  card.tabIndex = 0;
   card.className = "icon-card";
   card.dataset.name = icon.name;
+  card.setAttribute("role", "button");
   card.setAttribute("aria-pressed", String(favorite));
   card.setAttribute(
     "aria-label",
@@ -231,7 +254,20 @@ function renderCard(icon) {
   star.setAttribute("aria-hidden", "true");
   star.textContent = "★";
 
-  card.append(preview, label, categoryLabel, star);
+  const copy = document.createElement("button");
+  copy.type = "button";
+  copy.className = "copy";
+  copy.dataset.name = icon.name;
+  copy.title = t("copyName");
+  copy.setAttribute("aria-label", `${t("copyName")}: ${icon.name}`);
+  copy.innerHTML = `
+    <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+      <rect x="5" y="5" width="8" height="8" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.2"/>
+      <path d="M3.5 10.5V3.5A1 1 0 0 1 4.5 2.5h7" fill="none" stroke="currentColor" stroke-width="1.2"/>
+    </svg>
+  `;
+
+  card.append(preview, label, categoryLabel, star, copy);
   return card;
 }
 
@@ -513,10 +549,22 @@ function bindEvents() {
   elements.exportTsv.addEventListener("click", exportListTsv);
   elements.exportButton.addEventListener("click", exportSelection);
   elements.grid.addEventListener("click", (event) => {
+    const copy = event.target.closest(".icon-card .copy");
+    if (copy) {
+      copyIconName(copy.dataset.name);
+      return;
+    }
     const card = event.target.closest(".icon-card");
     if (card) {
       toggleFavorite(card.dataset.name);
     }
+  });
+  elements.grid.addEventListener("keydown", (event) => {
+    if (event.key !== "Enter" && event.key !== " ") return;
+    const card = event.target.closest(".icon-card");
+    if (!card || event.target.closest(".copy")) return;
+    event.preventDefault();
+    toggleFavorite(card.dataset.name);
   });
 }
 

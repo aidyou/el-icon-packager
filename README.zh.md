@@ -53,6 +53,7 @@ python3 -m http.server 4173 --bind 127.0.0.1
   `localStorage`。
 - 集合标题旁的 `Download the latest ...` 链接打开对应上游字体网站；页脚版本也可点击。
 - 星标收藏，收藏状态保存在 `localStorage`，按集合区分。
+- 鼠标悬停图标时显示复制按钮，点击即可复制图标名称。
 - `Batch add` 粘贴逗号、分号、制表符或换行分隔的名称，自动收藏匹配图标；未匹配名称会列出。
 - `Only favorites` 只显示当前集合已收藏的图标。
 - `Select all` 批量选中当前过滤结果；`Deselect all` 清空当前集合收藏。
